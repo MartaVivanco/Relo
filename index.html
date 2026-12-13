@@ -1,0 +1,1124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Relo — primera versión</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      * { box-sizing: border-box; }
+      :root {
+        --bg: #eef3f1;
+        --surface: #ffffff;
+        --surface-2: #e2ebe7;
+        --ink: #12211d;
+        --ink-soft: #44554f;
+        --line: #c9d6d0;
+        --teal: #0e6b5c;
+        --teal-dark: #084c40;
+        --accent: #e4572e;
+        --accent-soft: #fdeee8;
+        --good: #0e6b5c;
+        --warn-bg: #fdf3e3;
+        --warn-ink: #7a4b12;
+        --chip: #e2ebe7;
+        --shadow: 0 10px 30px rgba(18, 33, 29, .10);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b1714;
+          --surface: #132420;
+          --surface-2: #1b322c;
+          --ink: #eef5f2;
+          --ink-soft: #a9beb6;
+          --line: #2c463f;
+          --teal: #3ec9ab;
+          --teal-dark: #8fe3cf;
+          --accent: #ff8a5f;
+          --accent-soft: #3a241c;
+          --good: #3ec9ab;
+          --warn-bg: #33270f;
+          --warn-ink: #f2c078;
+          --chip: #1b322c;
+          --shadow: 0 10px 30px rgba(0,0,0,.4);
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+        line-height: 1.5;
+      }
+      .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+      .wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px 56px; }
+
+      /* Top bar */
+      .topbar {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        padding: 14px 0 10px;
+      }
+      .brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+      .brand .word {
+        font-weight: 700; font-size: 30px; letter-spacing: -0.03em; line-height: 1;
+      }
+      .brand .word span { color: var(--accent); }
+      .brand .tag { color: var(--ink-soft); font-size: 13px; }
+      .lang-toggle {
+        display: inline-flex; border: 1.5px solid var(--ink); border-radius: 999px; overflow: hidden; flex: none;
+      }
+      .lang-toggle button {
+        border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 600;
+        padding: 8px 16px; cursor: pointer; min-height: 2.5rem;
+      }
+      .lang-toggle button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+      /* Hero */
+      .hero { padding: 18px 0 8px; max-width: 760px; }
+      .hero h1 { font-size: clamp(28px, 5.4vw, 44px); line-height: 1.08; letter-spacing: -0.02em; margin: 0 0 10px; }
+      .hero p { margin: 0; color: var(--ink-soft); font-size: 17px; max-width: 640px; }
+      .snapshot {
+        margin-top: 14px; display: inline-flex; gap: 8px; align-items: flex-start;
+        background: var(--warn-bg); color: var(--warn-ink); border-radius: 10px; padding: 10px 14px; font-size: 13.5px; max-width: 680px;
+      }
+      .snapshot strong { white-space: nowrap; }
+      @media (max-width: 560px) {
+        .snapshot { flex-direction: column; gap: 2px; }
+        .snapshot strong { white-space: normal; }
+      }
+
+      /* Layout */
+      .layout { display: grid; grid-template-columns: 380px 1fr; gap: 20px; margin-top: 22px; align-items: start; }
+      @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+      .panel {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+        box-shadow: var(--shadow); padding: 20px;
+      }
+      .panel h2 { margin: 0 0 4px; font-size: 19px; letter-spacing: -0.01em; }
+      .panel .sub { color: var(--ink-soft); font-size: 13.5px; margin: 0 0 16px; }
+      .field { margin-bottom: 18px; }
+      .field > label, .field .flabel { display: block; font-weight: 600; font-size: 14px; margin-bottom: 7px; }
+      .field .hint { font-size: 12.5px; color: var(--ink-soft); margin-top: 5px; }
+      select, input[type="number"], input[type="text"] {
+        width: 100%; font: inherit; color: var(--ink); background: var(--surface);
+        border: 1.5px solid var(--line); border-radius: 10px; padding: 9px 12px;
+      }
+      select:focus, input:focus { outline: 2px solid var(--teal); outline-offset: 1px; border-color: var(--teal); }
+
+      .job-cards { display: grid; gap: 8px; }
+      .job-card {
+        display: flex; gap: 10px; align-items: flex-start; text-align: left; width: 100%;
+        background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px;
+        padding: 12px 14px; cursor: pointer; font: inherit; color: var(--ink);
+      }
+      .job-card[aria-pressed="true"] { border-color: var(--teal); background: var(--surface-2); }
+      .job-card .jt { font-weight: 600; font-size: 15px; display: block; }
+      .job-card .js { color: var(--ink-soft); font-size: 12.5px; display: block; }
+      .job-card .dot {
+        flex: none; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); margin-top: 4px;
+      }
+      .job-card[aria-pressed="true"] .dot { border-color: var(--teal); background: var(--teal); }
+
+      .kids { display: grid; gap: 8px; }
+      .kid-row { display: flex; gap: 8px; align-items: center; }
+      .kid-row .kid-name { flex: none; font-size: 13.5px; font-weight: 600; width: 74px; }
+      .kid-row input { width: 92px; flex: none; }
+      .kid-row .kid-level { font-size: 12.5px; color: var(--teal-dark); font-weight: 600; }
+      .kid-row .rm {
+        margin-left: auto; flex: none; border: 1px solid var(--line); background: transparent; color: var(--ink-soft);
+        border-radius: 8px; width: 38px; cursor: pointer; font-size: 16px;
+      }
+      .add-kid {
+        border: 1.5px dashed var(--line); background: transparent; color: var(--teal-dark);
+        border-radius: 10px; padding: 9px; font: inherit; font-weight: 600; cursor: pointer; width: 100%;
+      }
+      .no-kids { font-size: 13.5px; color: var(--ink-soft); }
+
+      .seg { display: inline-flex; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; }
+      .seg button { border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 600; padding: 8px 18px; cursor: pointer; }
+      .seg button[aria-pressed="true"] { background: var(--teal); color: #fff; }
+      @media (prefers-color-scheme: dark) { .seg button[aria-pressed="true"] { color: #06231d; } }
+
+      .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+      .presets button {
+        border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+        border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+      }
+      .presets button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+      .slider-row { margin-bottom: 12px; }
+      .slider-row .sr-head { display: flex; justify-content: space-between; font-size: 13.5px; font-weight: 600; margin-bottom: 2px; }
+      .slider-row .sr-head output { font-family: "IBM Plex Mono", monospace; color: var(--teal-dark); }
+      input[type="range"] { width: 100%; accent-color: var(--teal); min-height: 2rem; }
+      .weights-note { font-size: 12.5px; color: var(--ink-soft); }
+      .place-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 8px; }
+      .own-badge {
+        flex: none; background: var(--chip); color: var(--teal-dark); font-weight: 700; font-size: 12px;
+        border-radius: 999px; padding: 5px 11px; text-transform: uppercase; letter-spacing: .04em; border: 1px solid var(--teal);
+      }
+      .rm-place {
+        flex: none; border: 1px solid var(--line); background: transparent; color: var(--ink-soft);
+        border-radius: 8px; width: 38px; height: 38px; cursor: pointer; font-size: 16px;
+      }
+      .own-note { margin-top: 12px; font-size: 13.5px; color: var(--ink-soft); }
+
+      /* Results */
+      .results-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+      .results-head h2 { margin: 0; font-size: 21px; letter-spacing: -0.01em; }
+      .results-head .count { color: var(--ink-soft); font-size: 13.5px; }
+      .insight {
+        background: var(--teal-dark); color: #eafaf4; border-radius: 16px; padding: 18px 20px; margin-bottom: 16px;
+      }
+      @media (prefers-color-scheme: dark) { .insight { background: #0d3a32; } }
+      .insight h3 { margin: 0 0 6px; font-size: 16.5px; }
+      .insight p { margin: 0; font-size: 14.5px; color: #cfe8de; }
+      .insight .mono { color: #ffd9c9; }
+
+      .place {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+        box-shadow: var(--shadow); padding: 18px 20px; margin-bottom: 14px;
+      }
+      .place.top { border: 2px solid var(--teal); }
+      .place-head { display: flex; gap: 14px; align-items: flex-start; }
+      .rank {
+        flex: none; width: 42px; height: 42px; border-radius: 12px; background: var(--ink); color: var(--bg);
+        display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 19px;
+        font-family: "IBM Plex Mono", monospace;
+      }
+      .place.top .rank { background: var(--accent); color: #fff; }
+      .place-title { flex: 1; min-width: 0; }
+      .place-title h3 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
+      .place-title .metro { color: var(--ink-soft); font-size: 13px; }
+      .best-badge {
+        flex: none; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 12px;
+        border-radius: 999px; padding: 5px 11px; text-transform: uppercase; letter-spacing: .04em;
+      }
+      @media (prefers-color-scheme: dark) { .best-badge { color: var(--accent); } }
+      .scorebar { height: 8px; background: var(--surface-2); border-radius: 99px; margin: 14px 0 4px; overflow: hidden; }
+      .scorebar i { display: block; height: 100%; background: var(--teal); border-radius: 99px; }
+      .score-label { font-size: 12px; color: var(--ink-soft); display: flex; justify-content: space-between; }
+      .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
+      @media (max-width: 560px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+      .stat { background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
+      .stat .k { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-soft); }
+      .stat .v { font-family: "IBM Plex Mono", monospace; font-weight: 600; font-size: 17px; margin-top: 2px; }
+      .stat .v small { font-size: 12px; color: var(--ink-soft); font-weight: 500; }
+      .stat.hl .v { color: var(--accent); }
+      .badges { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+      .badge { font-size: 12.5px; font-weight: 600; border-radius: 999px; padding: 5px 11px; background: var(--chip); color: var(--ink); }
+      .badge.ok { background: var(--surface-2); color: var(--teal-dark); border: 1px solid var(--teal); }
+      .badge.over { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
+      .school-line { margin-top: 12px; font-size: 13.5px; color: var(--ink-soft); }
+      .school-line strong { color: var(--ink); }
+      .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+      .actions a {
+        display: inline-flex; align-items: center; min-height: 2.5rem; padding: 8px 14px; border-radius: 10px;
+        font-weight: 600; font-size: 14px; text-decoration: none;
+      }
+      .actions a.primary { background: var(--accent); color: #fff; }
+      .actions a.linkedin { background: #0a66c2; color: #fff; }
+      .actions a.indeed { background: #2557a7; color: #fff; }
+      .actions a.flexjobs { background: #0b7285; color: #fff; }
+      .actions a.ghost { border: 1.5px solid var(--line); color: var(--ink); }
+      .actions-group { margin-top: 14px; }
+      .actions-group .ag-label { display: block; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft); margin-bottom: 7px; }
+      .actions-group .actions { margin-top: 0; }
+      .actions a:hover { filter: brightness(1.06); }
+
+      .salary-only { margin-top: 4px; }
+      .salary-only h3 { font-size: 16px; margin: 18px 0 8px; }
+      .salary-only table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+      .salary-only th, .salary-only td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+      .salary-only tr:last-child td { border-bottom: 0; }
+      .salary-only td.num { font-family: "IBM Plex Mono", monospace; font-weight: 600; }
+
+      /* Bottom sections */
+      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 22px; }
+      @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+      .panel p, .panel li { font-size: 14.5px; color: var(--ink-soft); }
+      .panel ul { margin: 8px 0 0; padding-left: 20px; }
+      .panel li { margin-bottom: 6px; }
+      .panel a { color: var(--teal-dark); font-weight: 600; }
+      .sources-list { list-style: none; padding: 0; margin: 10px 0 0; }
+      .sources-list li { padding: 9px 0; border-bottom: 1px solid var(--line); margin: 0; }
+      .sources-list li:last-child { border-bottom: 0; }
+      .sources-list .sname { color: var(--ink); font-weight: 600; display: block; font-size: 14.5px; }
+      .sources-list .sdesc { font-size: 13px; }
+      footer { margin-top: 28px; color: var(--ink-soft); font-size: 13px; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="topbar">
+        <div class="brand">
+          <div class="word">Relo<span>.</span></div>
+          <div class="tag" data-i18n="tagline">Trabajo · casa · escuela, en equilibrio</div>
+        </div>
+        <div class="lang-toggle" role="group" aria-label="Language / Idioma">
+          <button type="button" id="lang-es" aria-pressed="false">ES</button>
+          <button type="button" id="lang-en" aria-pressed="true">EN</button>
+        </div>
+      </div>
+
+      <section class="hero">
+        <h1 data-i18n="heroTitle">Encuentra dónde tu trabajo paga mejor… sin que la vivienda se lo coma todo.</h1>
+        <p data-i18n="heroSub">Pon tu oficio, las edades de tus hijos y tu presupuesto. Relo ordena los estados con el salario real de tu oficio, el precio de la casa, la renta y el nivel de escuela que le toca a cada hijo.</p>
+        <div class="snapshot">
+          <strong data-i18n="snapLabel">Datos al 2 de diciembre de 2026.</strong>
+          <span data-i18n="snapText">Salarios oficiales BLS (mayo 2025) y vivienda de Zillow y estudios de mercado. Los botones de cada resultado abren la fuente en vivo: ofertas de trabajo, precios y escuelas se consultan actualizados en el momento en que los abres.</span>
+        </div>
+      </section>
+
+      <div class="layout">
+        <!-- ============ FORM ============ -->
+        <form class="panel" id="profile-form" onsubmit="return false;">
+          <h2 data-i18n="formTitle">Tu perfil</h2>
+          <p class="sub" data-i18n="formSub">Sin cuenta y sin costo. Nada se guarda: todo se calcula en esta página.</p>
+
+          <div class="field">
+            <span class="flabel" id="job-label" data-i18n="jobLabel">1 · Tu oficio</span>
+            <div class="job-cards" role="group" aria-labelledby="job-label" id="job-cards"></div>
+            <div class="hint" data-i18n="jobHint">Primera versión: 3 oficios con datos reales completos. Se agregarán más.</div>
+          </div>
+
+          <div class="field">
+            <span class="flabel" data-i18n="kidsLabel">2 · Edades de tus hijos</span>
+            <div class="kids" id="kids"></div>
+            <div style="height:8px"></div>
+            <button type="button" class="add-kid" id="add-kid" data-i18n="addKid">+ Agregar otro hijo</button>
+            <div class="hint" data-i18n="kidsHint">La edad decide el nivel de escuela que Relo busca para cada hijo.</div>
+          </div>
+
+          <div class="field">
+            <label for="budget" data-i18n="budgetLabel">3 · Tu presupuesto de renta al mes (USD)</label>
+            <input type="number" id="budget" min="0" step="50" value="1800" inputmode="numeric" />
+            <div class="hint" data-i18n="budgetHint">Relo marca los lugares donde la renta mediana pasa de tu presupuesto.</div>
+          </div>
+
+          <div class="field">
+            <span class="flabel" data-i18n="tenureLabel">4 · ¿Rentar o comprar?</span>
+            <div class="seg" role="group" aria-label="Rent or buy">
+              <button type="button" id="tenure-rent" aria-pressed="true" data-i18n="rentBtn">Rentar</button>
+              <button type="button" id="tenure-buy" aria-pressed="false" data-i18n="buyBtn">Comprar</button>
+            </div>
+          </div>
+
+          <div class="field" style="margin-bottom:6px;">
+            <span class="flabel" data-i18n="weightsLabel">5 · ¿Qué pesa más para ti?</span>
+            <div class="presets" id="presets">
+              <button type="button" data-preset="balanced" aria-pressed="true" data-i18n="presetBalanced">Todo parejo</button>
+              <button type="button" data-preset="pay" aria-pressed="false" data-i18n="presetPay">Que paguen más</button>
+              <button type="button" data-preset="housing" aria-pressed="false" data-i18n="presetHousing">Vivienda barata</button>
+              <button type="button" data-preset="schools" aria-pressed="false" data-i18n="presetSchools">Escuelas primero</button>
+            </div>
+            <div class="slider-row">
+              <div class="sr-head"><span data-i18n="wSalary">Salario</span><output id="out-salary">34%</output></div>
+              <input type="range" id="w-salary" min="0" max="100" value="34" aria-label="Salary weight" />
+            </div>
+            <div class="slider-row">
+              <div class="sr-head"><span data-i18n="wHousing">Vivienda</span><output id="out-housing">33%</output></div>
+              <input type="range" id="w-housing" min="0" max="100" value="33" aria-label="Housing weight" />
+            </div>
+            <div class="slider-row">
+              <div class="sr-head"><span data-i18n="wSchools">Escuelas</span><output id="out-schools">33%</output></div>
+              <input type="range" id="w-schools" min="0" max="100" value="33" aria-label="Schools weight" />
+            </div>
+            <p class="weights-note" data-i18n="weightsNote">Por defecto todo vale lo mismo, y salario y vivienda reordenan la lista al momento. El peso de escuelas todavía no cambia el orden entre estados en esta versión: las notas escolares no son comparables entre un estado y otro (cada una se mide dentro de su estado), así que Relo muestra el nivel de escuela de tus hijos y el enlace para revisarlo en vivo en vez de inventar una nota.</p>
+          </div>
+          <div class="field" style="margin-bottom:6px;">
+            <span class="flabel" data-i18n="placeLabel">6 · Tu estado y tu ciudad</span>
+            <div class="place-form">
+              <select id="place-state" aria-label="State / Estado"></select>
+              <input type="text" id="place-city" data-i18n-ph="cityPh" placeholder="Ciudad (ej.: Round Rock)" autocomplete="off" />
+            </div>
+            <div style="height:8px"></div>
+            <button type="button" class="add-kid" id="add-place" data-i18n="addPlace">+ Agregar mi lugar</button>
+            <div class="hint" id="place-msg" data-i18n="placeHint">Los estados ordenados son un ejemplo con datos confirmados. Agrega el estado y la ciudad que tú quieras: Relo arma tu tarjeta con los enlaces en vivo de ese lugar y, si el salario de ese estado ya está confirmado, también lo muestra.</div>
+          </div>
+        </form>
+
+        <!-- ============ RESULTS ============ -->
+        <section aria-live="polite">
+          <div id="own-places"></div>
+          <div class="results-head">
+            <h2 data-i18n="resultsTitle">Estados de ejemplo, ordenados para ti</h2>
+            <span class="count" id="results-count"></span>
+          </div>
+          <div class="insight" id="insight"></div>
+          <div id="results"></div>
+          <div class="salary-only" id="salary-only"></div>
+        </section>
+      </div>
+
+      <div class="grid2">
+        <section class="panel">
+          <h2 data-i18n="howTitle">Cómo ordena Relo</h2>
+          <p data-i18n="howIntro">Por cada estado, Relo combina tres cosas con los pesos que tú elijas:</p>
+          <ul>
+            <li data-i18n="how1">El salario mediano de tu oficio en ese estado (BLS OEWS, mayo 2025).</li>
+            <li data-i18n="how2">Lo que te queda al mes después de la renta mediana de una ciudad representativa de ese estado.</li>
+            <li data-i18n="how3">Las escuelas del nivel que le toca a cada hijo por su edad — públicas y privadas — y las guarderías (day cares) para los más pequeños, todo con enlaces para verlo en vivo.</li>
+            <li data-i18n="how4">¿Tu estado o tu ciudad no están en la lista de ejemplo? Agrégalos tú mismo en el paso 6 del perfil: Relo crea tu tarjeta con los enlaces en vivo de trabajos, casas, escuelas públicas y privadas y guarderías de ese lugar.</li>
+          </ul>
+          <p data-i18n="howCaveat">Ojo con las escuelas: la nota de GreatSchools (1–10) compara cada escuela con las de su propio estado, así que un 8 en Texas y un 8 en California no significan lo mismo. Por eso en esta primera versión las escuelas no mueven el orden entre estados: se muestran por nivel, con el enlace para revisar cada escuela en vivo. Mover el control de escuelas sí cambia su peso frente a salario y vivienda cuando haya notas comparables.</p>
+          <p data-i18n="howLive">Los salarios BLS se publican una vez al año (los de mayo 2025 salieron en mayo 2026) y no se mezclan con promedios de otros sitios: Talent.com da un promedio de $105,612 para enfermería en EE. UU. frente a la mediana BLS de $97,550, y no son comparables. Las ofertas de trabajo cambian a diario: por eso cada resultado lleva cuatro botones directos a las vacantes en vivo — Talent.com, LinkedIn Jobs, Indeed y FlexJobs — con la búsqueda ya filtrada por oficio y estado, y tres botones de escuelas y cuidado: escuelas públicas, escuelas privadas y guarderías (day cares), también en vivo por ciudad.</p>
+        </section>
+
+        <section class="panel">
+          <h2 data-i18n="sourcesTitle">Fuentes de los datos</h2>
+          <p data-i18n="sourcesIntro">Todo lo que ves sale de estas fuentes, consultadas el 2 de diciembre de 2026:</p>
+          <ul class="sources-list">
+            <li>
+              <span class="sname">BLS OEWS — U.S. Bureau of Labor Statistics</span>
+              <span class="sdesc" data-i18n="srcBls">Salarios medianos por oficio y estado, mayo 2025.</span><br />
+              <a href="https://www.bls.gov/oes/2010/may/oes_IL.htm" target="_blank" rel="noopener">bls.gov/oes</a>
+            </li>
+            <li>
+              <span class="sname">Zillow Research (ZHVI / ZORI)</span>
+              <span class="sdesc" data-i18n="srcZillow">Valor típico de vivienda y renta observada, octubre 2026.</span><br />
+              <a href="https://www.zillow.com/research/data/" target="_blank" rel="noopener">zillow.com/research/data</a> ·
+              <a href="https://housing-market.org/housing-market-data/" target="_blank" rel="noopener">housing-market.org</a>
+            </li>
+            <li>
+              <span class="sname">Realtor.com — Rent Report</span>
+              <span class="sdesc" data-i18n="srcRealtor">Renta mediana nacional de octubre 2026: $1,692 al mes ($1,889 en 2 dormitorios).</span><br />
+              <a href="https://www.realtor.com/research/october-2026-rent/" target="_blank" rel="noopener">realtor.com/research</a>
+            </li>
+            <li>
+              <span class="sname">GreatSchools &amp; Niche</span>
+              <span class="sdesc" data-i18n="srcSchools">Calificaciones de escuelas: GreatSchools usa 1–10 dentro de cada estado; Niche usa notas A+ a F. El mejor lugar para familias de Niche en 2026 es Naperville, IL, con A+ en escuelas públicas.</span><br />
+              <a href="https://www.greatschools.org/gk/parenting/school-ratings/understanding-greatschools-ratings/" target="_blank" rel="noopener">greatschools.org</a> ·
+              <a href="https://www.niche.com/k12/rankings/methodology/" target="_blank" rel="noopener">niche.com/k12</a>
+            </li>
+            <li>
+              <span class="sname">Talent.com</span>
+              <span class="sdesc" data-i18n="srcTalent">Ofertas de trabajo activas y salarios promedio por puesto; es uno de los botones de aplicar de cada resultado.</span><br />
+              <a href="https://www.talent.com/salary?job=registered+nurse" target="_blank" rel="noopener">talent.com</a>
+            </li>
+            <li>
+              <span class="sname">LinkedIn Jobs</span>
+              <span class="sdesc" data-i18n="srcLinkedin">Ofertas de trabajo activas en LinkedIn; cada resultado abre la búsqueda de ese oficio en ese estado, lista para aplicar.</span><br />
+              <a href="https://www.linkedin.com/jobs/" target="_blank" rel="noopener">linkedin.com/jobs</a>
+            </li>
+            <li>
+              <span class="sname">Indeed</span>
+              <span class="sdesc" data-i18n="srcIndeed">Ofertas de trabajo activas en Indeed; cada resultado abre la búsqueda de ese oficio en esa ciudad y estado.</span><br />
+              <a href="https://www.indeed.com/jobs" target="_blank" rel="noopener">indeed.com/jobs</a>
+            </li>
+            <li>
+              <span class="sname">FlexJobs</span>
+              <span class="sdesc" data-i18n="srcFlexjobs">Ofertas de trabajo activas en FlexJobs, con énfasis en trabajo remoto y flexible; cada resultado abre la búsqueda de ese oficio en ese estado.</span><br />
+              <a href="https://www.flexjobs.com/" target="_blank" rel="noopener">flexjobs.com</a>
+            </li>
+            <li>
+              <span class="sname">Private School Review</span>
+              <span class="sdesc" data-i18n="srcPrivate">Directorio en vivo de escuelas privadas en EE. UU.; cada resultado abre la lista de escuelas privadas de esa ciudad.</span><br />
+              <a href="https://www.privateschoolreview.com/" target="_blank" rel="noopener">privateschoolreview.com</a>
+            </li>
+            <li>
+              <span class="sname">Yelp — Child Care &amp; Day Care</span>
+              <span class="sdesc" data-i18n="srcDaycare">Guarderías y cuidado infantil en vivo, con reseñas de padres; cada resultado abre la búsqueda de day cares en esa ciudad.</span><br />
+              <a href="https://www.yelp.com/search?find_desc=Daycare" target="_blank" rel="noopener">yelp.com</a>
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <footer data-i18n="footer">Relo — primera versión. Un proyecto personal para familias que buscan dónde vivir con equilibrio entre trabajo, casa y escuela.</footer>
+    </div>
+
+    <script>
+      /* ================= DATA (snapshot Dec 2, 2026 — sources in the page) ================= */
+      var LINKS = {
+        zillow: "https://www.zillow.com/research/data/",
+        realtor: "https://www.realtor.com/research/october-2026-rent/",
+        schools: "https://www.greatschools.org/gk/parenting/school-ratings/understanding-greatschools-ratings/"
+      };
+
+      var JOBS = {
+        rn: {
+          name: { es: "Enfermera registrada", en: "Registered Nurse (RN)" },
+          sub: { es: "Mediana EE. UU.: $97,550/año · 3,379,720 empleos", en: "US median: $97,550/yr · 3,379,720 jobs" },
+          linkedinKw: "Registered Nurse",
+          applyUrl: "https://www.talent.com/salary?job=registered+nurse",
+          sourceUrl: "https://paychecksum.com/salaries/registered-nurses/",
+          places: [
+            { state: { es: "California", en: "California" }, code: "CA", metro: "Los Ángeles", salary: 140270, house: 921000, rent: 1933, jobs: "338,940" },
+            { state: { es: "Washington", en: "Washington" }, code: "WA", metro: "Seattle", salary: 124200, house: 818393, rent: 2195, jobs: "69,260" },
+            { state: { es: "Texas", en: "Texas" }, code: "TX", metro: "Houston", salary: 95970, house: 278000, rent: 1361, jobs: "271,380" },
+            { state: { es: "Florida", en: "Florida" }, code: "FL", metro: "Tampa", salary: 84190, house: 409000, rent: 1720, jobs: "229,940" }
+          ],
+          salaryOnly: [
+            { state: { es: "Hawái", en: "Hawaii" }, salary: 136320 },
+            { state: { es: "Oregón", en: "Oregon" }, salary: 129010 },
+            { state: { es: "Alabama", en: "Alabama" }, salary: 77080 }
+          ],
+          insight: {
+            es: "California paga $44,300 más al año que Texas en este oficio, pero la casa mediana en Los Ángeles cuesta $921,000 frente a $278,000 en Houston, y la renta es $572 más al mes. Por eso el orden cambia cuando la vivienda pesa más.",
+            en: "California pays $44,300 more per year than Texas in this job, but the median home in Los Angeles costs $921,000 vs. $278,000 in Houston, and rent is $572 more per month. That is why the ranking changes when housing weighs more."
+          }
+        },
+        it: {
+          name: { es: "Técnico de soporte de TI", en: "IT Support Technician" },
+          sub: { es: "Soporte al usuario (BLS) · Mediana EE. UU.: $61,860/año", en: "Computer user support (BLS) · US median: $61,860/yr" },
+          linkedinKw: "IT Support Technician",
+          applyUrl: "https://www.talent.com/salary?job=it+technician&location=indiana",
+          sourceUrl: "https://www.connectprep.com/career-intelligence/careers/computer-user-support-specialists/",
+          places: [
+            { state: { es: "California", en: "California" }, code: "CA", metro: "Los Ángeles", salary: 79570, house: 921000, rent: 1933 },
+            { state: { es: "Washington", en: "Washington" }, code: "WA", metro: "Seattle", salary: 75220, house: 818393, rent: 2195 },
+            { state: { es: "Nueva York", en: "New York" }, code: "NY", metro: "Nueva York", salary: 72560, house: 778000, rent: 1821 },
+            { state: { es: "Texas", en: "Texas" }, code: "TX", metro: "Dallas", salary: 59490, house: 302485, rent: 1581 },
+            { state: { es: "Florida", en: "Florida" }, code: "FL", metro: "Tampa", salary: 58740, house: 409000, rent: 1720 }
+          ],
+          salaryOnly: [
+            { state: { es: "Distrito de Columbia", en: "District of Columbia" }, salary: 80950 },
+            { state: { es: "Alabama", en: "Alabama" }, salary: 49630 },
+            { state: { es: "Arkansas", en: "Arkansas" }, salary: 46360 }
+          ],
+          insight: {
+            es: "Washington paga $15,730 más al año que Texas en este oficio, pero la casa típica en Seattle cuesta $818,393 frente a $302,485 en Dallas — 2.7 veces más — y la renta es $614 más al mes. El salario más alto no siempre deja más dinero.",
+            en: "Washington pays $15,730 more per year than Texas in this job, but the typical home in Seattle costs $818,393 vs. $302,485 in Dallas — 2.7 times more — and rent is $614 more per month. The highest pay does not always leave you the most money."
+          }
+        },
+        net: {
+          name: { es: "Especialista de soporte de red", en: "Network Support Specialist" },
+          sub: { es: "Soporte de red (BLS) · Mediana EE. UU.: $76,220/año", en: "Computer network support (BLS) · US median: $76,220/yr" },
+          linkedinKw: "Network Support Specialist",
+          applyUrl: "https://www.talent.com/salary?job=it+technician&location=indiana",
+          sourceUrl: "https://wagedex.com/jobs/computer-network-support-specialists",
+          places: [
+            { state: { es: "Washington", en: "Washington" }, code: "WA", metro: "Seattle", salary: 101750, house: 818393, rent: 2195 },
+            { state: { es: "California", en: "California" }, code: "CA", metro: "Los Ángeles", salary: 79190, house: 921000, rent: 1933 }
+          ],
+          salaryOnly: [
+            { state: { es: "Maryland", en: "Maryland" }, salary: 96680 },
+            { state: { es: "Massachusetts", en: "Massachusetts" }, salary: 88650 }
+          ],
+          insight: {
+            es: "En soporte de red, Washington es el estado que mejor paga de todo el país: $101,750 al año. Pero Seattle también es de lo más caro: casa típica de $818,393 y renta de $2,195 al mes. Compara siempre salario y vivienda juntos.",
+            en: "In network support, Washington is the best-paying state in the country: $101,750 per year. But Seattle is also among the most expensive: a typical home at $818,393 and rent of $2,195 per month. Always compare pay and housing together."
+          }
+        }
+      };
+
+      /* ================= I18N ================= */
+      var I18N = {
+        es: {
+          tagline: "Trabajo · casa · escuela, en equilibrio",
+          heroTitle: "Encuentra dónde tu trabajo paga mejor… sin que la vivienda se lo coma todo.",
+          heroSub: "Pon tu oficio, las edades de tus hijos y tu presupuesto. Relo ordena estados de ejemplo con el salario real de tu oficio, el precio de la casa, la renta y el nivel de escuela que le toca a cada hijo — y tú agregas tu propio estado y tu ciudad para ver ese lugar con enlaces en vivo.",
+          snapLabel: "Datos al 2 de diciembre de 2026.",
+          snapText: "Salarios oficiales BLS (mayo 2025) y vivienda de Zillow y estudios de mercado. Los botones de cada resultado abren la fuente en vivo: ofertas de trabajo en Talent.com, LinkedIn, Indeed y FlexJobs, precios, escuelas públicas y privadas y guarderías se consultan actualizados en el momento en que los abres.",
+          formTitle: "Tu perfil",
+          formSub: "Sin cuenta y sin costo. Nada se guarda: todo se calcula en esta página.",
+          jobLabel: "1 · Tu oficio",
+          jobHint: "Primera versión: 3 oficios con datos reales completos. Se agregarán más.",
+          kidsLabel: "2 · Edades de tus hijos",
+          addKid: "+ Agregar otro hijo",
+          kidsHint: "La edad decide el nivel de escuela que Relo busca para cada hijo.",
+          budgetLabel: "3 · Tu presupuesto de renta al mes (USD)",
+          budgetHint: "Relo marca los lugares donde la renta mediana pasa de tu presupuesto.",
+          tenureLabel: "4 · ¿Rentar o comprar?",
+          rentBtn: "Rentar", buyBtn: "Comprar",
+          weightsLabel: "5 · ¿Qué pesa más para ti?",
+          presetBalanced: "Todo parejo", presetPay: "Que paguen más", presetHousing: "Vivienda barata", presetSchools: "Escuelas primero",
+          wSalary: "Salario", wHousing: "Vivienda", wSchools: "Escuelas",
+          weightsNote: "Por defecto todo vale lo mismo, y salario y vivienda reordenan la lista al momento. El peso de escuelas todavía no cambia el orden entre estados en esta versión: las notas escolares no son comparables entre un estado y otro (cada una se mide dentro de su estado), así que Relo muestra el nivel de escuela de tus hijos y el enlace para revisarlo en vivo en vez de inventar una nota.",
+          resultsTitle: "Estados de ejemplo, ordenados para ti",
+          howTitle: "Cómo ordena Relo",
+          howIntro: "Por cada estado, Relo combina tres cosas con los pesos que tú elijas:",
+          how1: "El salario mediano de tu oficio en ese estado (BLS OEWS, mayo 2025).",
+          how2: "Lo que te queda al mes después de la renta mediana de una ciudad representativa de ese estado.",
+          how3: "Las escuelas del nivel que le toca a cada hijo por su edad — públicas y privadas — y las guarderías (day cares) para los más pequeños, todo con enlaces para verlo en vivo.",
+          howCaveat: "Ojo con las escuelas: la nota de GreatSchools (1–10) compara cada escuela con las de su propio estado, así que un 8 en Texas y un 8 en California no significan lo mismo. Por eso en esta primera versión las escuelas no mueven el orden entre estados: se muestran por nivel, con el enlace para revisar cada escuela en vivo. Mover el control de escuelas sí cambia su peso frente a salario y vivienda cuando haya notas comparables.",
+          howLive: "Los salarios BLS se publican una vez al año (los de mayo 2025 salieron en mayo 2026) y no se mezclan con promedios de otros sitios: Talent.com da un promedio de $105,612 para enfermería en EE. UU. frente a la mediana BLS de $97,550, y no son comparables. Las ofertas de trabajo cambian a diario: por eso cada resultado lleva cuatro botones directos a las vacantes en vivo — Talent.com, LinkedIn Jobs, Indeed y FlexJobs — con la búsqueda ya filtrada por oficio y estado, y tres botones de escuelas y cuidado: escuelas públicas, escuelas privadas y guarderías (day cares), también en vivo por ciudad.",
+          sourcesTitle: "Fuentes de los datos",
+          sourcesIntro: "Todo lo que ves sale de estas fuentes, consultadas el 2 de diciembre de 2026:",
+          srcBls: "Salarios medianos por oficio y estado, mayo 2025.",
+          srcZillow: "Valor típico de vivienda y renta observada, octubre 2026.",
+          srcRealtor: "Renta mediana nacional de octubre 2026: $1,692 al mes ($1,889 en 2 dormitorios).",
+          srcSchools: "Calificaciones de escuelas: GreatSchools usa 1–10 dentro de cada estado; Niche usa notas A+ a F. El mejor lugar para familias de Niche en 2026 es Naperville, IL, con A+ en escuelas públicas.",
+          srcTalent: "Ofertas de trabajo activas y salarios promedio por puesto; es uno de los botones de aplicar de cada resultado.",
+          srcLinkedin: "Ofertas de trabajo activas en LinkedIn; cada resultado abre la búsqueda de ese oficio en ese estado, lista para aplicar.",
+          srcIndeed: "Ofertas de trabajo activas en Indeed; cada resultado abre la búsqueda de ese oficio en esa ciudad y estado.",
+          srcFlexjobs: "Ofertas de trabajo activas en FlexJobs, con énfasis en trabajo remoto y flexible; cada resultado abre la búsqueda de ese oficio en ese estado.",
+          srcPrivate: "Directorio en vivo de escuelas privadas en EE. UU.; cada resultado abre la lista de escuelas privadas de esa ciudad.",
+          srcDaycare: "Guarderías y cuidado infantil en vivo, con reseñas de padres; cada resultado abre la búsqueda de day cares en esa ciudad.",
+          footer: "Relo — primera versión. Un proyecto personal para familias que buscan dónde vivir con equilibrio entre trabajo, casa y escuela.",
+          kid: "Hijo", age: "años", remove: "Quitar",
+          noKids: "Sin hijos indicados: Relo ordena solo por salario y vivienda. Agrega las edades para ver el nivel de escuela de cada hijo.",
+          placesCount: function (n, job) { return n + " estados con salario y vivienda · " + job; },
+          bestForYou: "Mejor para ti",
+          score: "Puntuación Relo",
+          salaryYr: "Salario / año", rentMo: "Renta / mes", housePrice: "Casa mediana", leftMo: "Te queda / mes",
+          perMo: "/mes", afterRent: "tras la renta",
+          withinBudget: "Renta dentro de tu presupuesto",
+          overBudget: function (d) { return "Renta $" + d + " sobre tu presupuesto"; },
+          jobsInState: function (n) { return n + " empleos de este oficio en el estado (BLS)"; },
+          schoolsFor: "Escuelas a buscar:",
+          noKidsShort: "Agrega las edades de tus hijos para ver su nivel de escuela aquí.",
+          jobsGroupLabel: "Trabajo · aplicar en vivo",
+          careGroupLabel: "Casa, escuelas y cuidado · en vivo",
+          applyBtn: "Trabajos en Talent.com",
+          linkedinBtn: "Trabajos en LinkedIn",
+          indeedBtn: "Trabajos en Indeed",
+          flexjobsBtn: "Trabajos en FlexJobs",
+          homesBtn: "Casas y rentas en vivo",
+          schoolsBtn: "Escuelas públicas en vivo",
+          privateBtn: "Escuelas privadas en vivo",
+          daycareBtn: "Guarderías (day cares) en vivo",
+          salaryOnlyTitle: "También pagan bien en estos estados (solo salario confirmado)",
+          salaryOnlyNote: "El estudio no confirmó precio de casa ni renta para estos estados en este oficio, así que no entran en el orden principal: sería inventar datos.",
+          stateCol: "Estado", salaryCol: "Salario mediano / año",
+          levelPreK: "Pre-K", levelK: "Kindergarten", levelElem: "Primaria (1–5)", levelMid: "Secundaria (6–8)", levelHigh: "Preparatoria (9–12)",
+          kidLevel: function (age, level) { return "Edad " + age + ": " + level; },
+          insightTitle: "La lección de este oficio",
+          placeLabel: "6 · Tu estado y tu ciudad",
+          statePh: "Elige un estado",
+          cityPh: "Ciudad (ej.: Round Rock)",
+          addPlace: "+ Agregar mi lugar",
+          placeHint: "Los estados ordenados son un ejemplo con datos confirmados. Agrega el estado y la ciudad que tú quieras: Relo arma tu tarjeta con los enlaces en vivo de ese lugar y, si el salario de ese estado ya está confirmado, también lo muestra.",
+          placeError: "Escribe la ciudad y elige el estado para agregar tu lugar.",
+          placeDup: "Ese lugar ya está en tu lista.",
+          placeMax: "Ya tienes 6 lugares. Quita uno para agregar otro.",
+          ownTitle: "Tus lugares",
+          ownCount: function (n) { return n + (n === 1 ? " lugar" : " lugares"); },
+          ownBadge: "Tu lugar",
+          ownNoData: function (state, job) { return "Relo todavía no tiene el salario BLS confirmado de " + job + " en " + state + ", así que no inventa una cifra: revísalo en vivo con el botón de Talent.com y aplica con los enlaces de este lugar."; },
+          ownHousingNote: function (metro, city) { return "El salario es el estatal de este oficio. La renta y la casa de referencia guardadas para este estado son de " + metro + "; para " + city + ", revísalas en vivo con el botón de casas y rentas."; },
+          how4: "¿Tu estado o tu ciudad no están en la lista de ejemplo? Agrégalos tú mismo en el paso 6 del perfil: Relo crea tu tarjeta con los enlaces en vivo de trabajos, casas, escuelas públicas y privadas y guarderías de ese lugar."
+        },
+        en: {
+          tagline: "Work · home · school, in balance",
+          heroTitle: "Find where your job pays best… without housing eating it all.",
+          heroSub: "Enter your job, your children's ages and your budget. Relo ranks example states by the real pay for your job, home prices, rent, and the school level each of your children needs — and you add your own state and city to see that place with live links.",
+          snapLabel: "Data as of December 2, 2026.",
+          snapText: "Official BLS pay (May 2025) and housing from Zillow and market studies. The buttons on each result open the live source: job openings on Talent.com, LinkedIn, Indeed and FlexJobs, prices, public and private schools and day cares are checked up to date the moment you open them.",
+          formTitle: "Your profile",
+          formSub: "No account, no cost. Nothing is saved: everything is calculated on this page.",
+          jobLabel: "1 · Your job",
+          jobHint: "First version: 3 jobs with complete real data. More are coming.",
+          kidsLabel: "2 · Your children's ages",
+          addKid: "+ Add another child",
+          kidsHint: "Each age decides the school level Relo looks for that child.",
+          budgetLabel: "3 · Your monthly rent budget (USD)",
+          budgetHint: "Relo flags the places where the median rent goes over your budget.",
+          tenureLabel: "4 · Rent or buy?",
+          rentBtn: "Rent", buyBtn: "Buy",
+          weightsLabel: "5 · What matters most to you?",
+          presetBalanced: "All equal", presetPay: "Highest pay", presetHousing: "Cheaper housing", presetSchools: "Schools first",
+          wSalary: "Pay", wHousing: "Housing", wSchools: "Schools",
+          weightsNote: "By default everything counts the same, and pay and housing re-rank the list instantly. The schools weight does not yet change the order between states in this version: school ratings are not comparable from one state to another (each is measured inside its own state), so Relo shows your children's school level and the link to check it live instead of making up a grade.",
+          resultsTitle: "Example states, ranked for you",
+          howTitle: "How Relo ranks",
+          howIntro: "For each state, Relo combines three things with the weights you choose:",
+          how1: "The median pay for your job in that state (BLS OEWS, May 2025).",
+          how2: "What is left each month after the median rent of a representative city in that state.",
+          how3: "Schools at the level each child needs by age — public and private — plus day cares for the youngest, all with links to see them live.",
+          howCaveat: "A note on schools: the GreatSchools rating (1–10) compares each school with others in its own state, so an 8 in Texas and an 8 in California do not mean the same thing. That is why, in this first version, schools do not move the order between states: they are shown by level, with the link to check each school live. The schools slider is ready to weigh them as soon as comparable ratings exist.",
+          howLive: "BLS pay is published once a year (May 2025 figures came out in May 2026) and is never mixed with averages from other sites: Talent.com gives a $105,612 average for nursing in the US vs. the $97,550 BLS median, and they are not comparable. Job openings change daily: that is why every result carries four direct buttons to live openings — Talent.com, LinkedIn Jobs, Indeed and FlexJobs — with the search already filtered by job and state, plus three school and care buttons: public schools, private schools and day cares, also live by city.",
+          sourcesTitle: "Data sources",
+          sourcesIntro: "Everything you see comes from these sources, checked on December 2, 2026:",
+          srcBls: "Median pay by job and state, May 2025.",
+          srcZillow: "Typical home value and observed rent, October 2026.",
+          srcRealtor: "National median rent for October 2026: $1,692 per month ($1,889 for 2 bedrooms).",
+          srcSchools: "School ratings: GreatSchools uses 1–10 within each state; Niche uses A+ to F grades. Niche's top place for families in 2026 is Naperville, IL, with A+ public schools.",
+          srcTalent: "Live job openings and average pay by job title; it is one of the apply buttons on each result.",
+          srcLinkedin: "Live job openings on LinkedIn; each result opens the search for that job in that state, ready to apply.",
+          srcIndeed: "Live job openings on Indeed; each result opens the search for that job in that city and state.",
+          srcFlexjobs: "Live job openings on FlexJobs, focused on remote and flexible work; each result opens the search for that job in that state.",
+          srcPrivate: "Live directory of private schools in the US; each result opens the list of private schools in that city.",
+          srcDaycare: "Live day cares and child care, with parent reviews; each result opens the day care search for that city.",
+          footer: "Relo — first version. A personal project for families looking for a place to live with balance between work, home and school.",
+          kid: "Child", age: "yrs", remove: "Remove",
+          noKids: "No children entered: Relo ranks by pay and housing only. Add their ages to see each child's school level.",
+          placesCount: function (n, job) { return n + " states with pay and housing · " + job; },
+          bestForYou: "Best for you",
+          score: "Relo score",
+          salaryYr: "Pay / year", rentMo: "Rent / month", housePrice: "Median home", leftMo: "Left / month",
+          perMo: "/mo", afterRent: "after rent",
+          withinBudget: "Rent fits your budget",
+          overBudget: function (d) { return "Rent is $" + d + " over your budget"; },
+          jobsInState: function (n) { return n + " jobs in this occupation statewide (BLS)"; },
+          schoolsFor: "Schools to look for:",
+          noKidsShort: "Add your children's ages to see their school level here.",
+          jobsGroupLabel: "Work · apply live",
+          careGroupLabel: "Home, schools & care · live",
+          applyBtn: "Jobs on Talent.com",
+          linkedinBtn: "Jobs on LinkedIn",
+          indeedBtn: "Jobs on Indeed",
+          flexjobsBtn: "Jobs on FlexJobs",
+          homesBtn: "Live homes & rents",
+          schoolsBtn: "Live public schools",
+          privateBtn: "Live private schools",
+          daycareBtn: "Live day cares",
+          salaryOnlyTitle: "These states also pay well (confirmed pay only)",
+          salaryOnlyNote: "The study did not confirm a home price or rent for these states in this job, so they stay out of the main ranking: adding them would mean making data up.",
+          stateCol: "State", salaryCol: "Median pay / year",
+          levelPreK: "Pre-K", levelK: "Kindergarten", levelElem: "Elementary (1–5)", levelMid: "Middle school (6–8)", levelHigh: "High school (9–12)",
+          kidLevel: function (age, level) { return "Age " + age + ": " + level; },
+          insightTitle: "The lesson in this job",
+          placeLabel: "6 · Your state and city",
+          statePh: "Choose a state",
+          cityPh: "City (e.g., Round Rock)",
+          addPlace: "+ Add my place",
+          placeHint: "The ranked states are an example with confirmed data. Add any state and city you want: Relo builds your card with that place's live links and, when that state's pay is already confirmed, shows it too.",
+          placeError: "Enter the city and choose the state to add your place.",
+          placeDup: "That place is already on your list.",
+          placeMax: "You already have 6 places. Remove one to add another.",
+          ownTitle: "Your places",
+          ownCount: function (n) { return n + (n === 1 ? " place" : " places"); },
+          ownBadge: "Your place",
+          ownNoData: function (state, job) { return "Relo does not yet have confirmed BLS pay for " + job + " in " + state + ", so it does not make up a number: check it live with the Talent.com button and apply with this place's links."; },
+          ownHousingNote: function (metro, city) { return "The pay shown is this job's statewide figure. The saved reference rent and home price for this state are for " + metro + "; for " + city + ", check them live with the homes & rents button."; },
+          how4: "Is your state or city missing from the example list? Add it yourself in step 6 of the profile: Relo builds your card with live links for jobs, homes, public and private schools and day cares in that place."
+        }
+      };
+
+      /* ================= STATE ================= */
+      var lang = "en";
+      var jobKey = "it";
+      var tenure = "rent";
+      var kidAges = [5];
+      var weights = { salary: 34, housing: 33, schools: 33 };
+      var customPlaces = [];
+
+      var US_STATES = [
+        { code: "AL", en: "Alabama", es: "Alabama" },
+        { code: "AK", en: "Alaska", es: "Alaska" },
+        { code: "AZ", en: "Arizona", es: "Arizona" },
+        { code: "AR", en: "Arkansas", es: "Arkansas" },
+        { code: "CA", en: "California", es: "California" },
+        { code: "CO", en: "Colorado", es: "Colorado" },
+        { code: "CT", en: "Connecticut", es: "Connecticut" },
+        { code: "DE", en: "Delaware", es: "Delaware" },
+        { code: "DC", en: "District of Columbia", es: "Distrito de Columbia" },
+        { code: "FL", en: "Florida", es: "Florida" },
+        { code: "GA", en: "Georgia", es: "Georgia" },
+        { code: "HI", en: "Hawaii", es: "Hawái" },
+        { code: "ID", en: "Idaho", es: "Idaho" },
+        { code: "IL", en: "Illinois", es: "Illinois" },
+        { code: "IN", en: "Indiana", es: "Indiana" },
+        { code: "IA", en: "Iowa", es: "Iowa" },
+        { code: "KS", en: "Kansas", es: "Kansas" },
+        { code: "KY", en: "Kentucky", es: "Kentucky" },
+        { code: "LA", en: "Louisiana", es: "Luisiana" },
+        { code: "ME", en: "Maine", es: "Maine" },
+        { code: "MD", en: "Maryland", es: "Maryland" },
+        { code: "MA", en: "Massachusetts", es: "Massachusetts" },
+        { code: "MI", en: "Michigan", es: "Michigan" },
+        { code: "MN", en: "Minnesota", es: "Minnesota" },
+        { code: "MS", en: "Mississippi", es: "Misisipi" },
+        { code: "MO", en: "Missouri", es: "Misuri" },
+        { code: "MT", en: "Montana", es: "Montana" },
+        { code: "NE", en: "Nebraska", es: "Nebraska" },
+        { code: "NV", en: "Nevada", es: "Nevada" },
+        { code: "NH", en: "New Hampshire", es: "Nuevo Hampshire" },
+        { code: "NJ", en: "New Jersey", es: "Nueva Jersey" },
+        { code: "NM", en: "New Mexico", es: "Nuevo México" },
+        { code: "NY", en: "New York", es: "Nueva York" },
+        { code: "NC", en: "North Carolina", es: "Carolina del Norte" },
+        { code: "ND", en: "North Dakota", es: "Dakota del Norte" },
+        { code: "OH", en: "Ohio", es: "Ohio" },
+        { code: "OK", en: "Oklahoma", es: "Oklahoma" },
+        { code: "OR", en: "Oregon", es: "Oregón" },
+        { code: "PA", en: "Pennsylvania", es: "Pensilvania" },
+        { code: "RI", en: "Rhode Island", es: "Rhode Island" },
+        { code: "SC", en: "South Carolina", es: "Carolina del Sur" },
+        { code: "SD", en: "South Dakota", es: "Dakota del Sur" },
+        { code: "TN", en: "Tennessee", es: "Tennessee" },
+        { code: "TX", en: "Texas", es: "Texas" },
+        { code: "UT", en: "Utah", es: "Utah" },
+        { code: "VT", en: "Vermont", es: "Vermont" },
+        { code: "VA", en: "Virginia", es: "Virginia" },
+        { code: "WA", en: "Washington", es: "Washington" },
+        { code: "WV", en: "West Virginia", es: "Virginia Occidental" },
+        { code: "WI", en: "Wisconsin", es: "Wisconsin" },
+        { code: "WY", en: "Wyoming", es: "Wyoming" }
+      ];
+
+      function t(k) { return I18N[lang][k]; }
+      function fmt(n) { return n.toLocaleString("en-US"); }
+      function money(n) { return "$" + fmt(Math.round(n)); }
+
+      function schoolLevel(age) {
+        if (age <= 4) return t("levelPreK");
+        if (age === 5) return t("levelK");
+        if (age <= 10) return t("levelElem");
+        if (age <= 13) return t("levelMid");
+        return t("levelHigh");
+      }
+
+      /* ================= FORM RENDERING ================= */
+      var jobCardsEl = document.getElementById("job-cards");
+      function renderJobCards() {
+        jobCardsEl.innerHTML = "";
+        Object.keys(JOBS).forEach(function (key) {
+          var j = JOBS[key];
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "job-card";
+          b.setAttribute("aria-pressed", key === jobKey ? "true" : "false");
+          b.innerHTML = '<span class="dot"></span><span><span class="jt"></span><span class="js"></span></span>';
+          b.querySelector(".jt").textContent = j.name[lang];
+          b.querySelector(".js").textContent = j.sub[lang];
+          b.addEventListener("click", function () { jobKey = key; renderAll(); });
+          jobCardsEl.appendChild(b);
+        });
+      }
+
+      var kidsEl = document.getElementById("kids");
+      function renderKids() {
+        kidsEl.innerHTML = "";
+        if (kidAges.length === 0) {
+          var p = document.createElement("p");
+          p.className = "no-kids";
+          p.textContent = t("noKids");
+          kidsEl.appendChild(p);
+          return;
+        }
+        kidAges.forEach(function (age, i) {
+          var row = document.createElement("div");
+          row.className = "kid-row";
+          var name = document.createElement("span");
+          name.className = "kid-name";
+          name.textContent = t("kid") + " " + (i + 1);
+          var input = document.createElement("input");
+          input.type = "number"; input.min = "0"; input.max = "18"; input.value = age;
+          input.setAttribute("aria-label", t("kid") + " " + (i + 1));
+          input.addEventListener("input", function () {
+            var v = parseInt(input.value, 10);
+            kidAges[i] = isNaN(v) ? 0 : Math.max(0, Math.min(18, v));
+            renderResults();
+            var lvl = row.querySelector(".kid-level");
+            if (lvl) lvl.textContent = schoolLevel(kidAges[i]);
+          });
+          var lvl = document.createElement("span");
+          lvl.className = "kid-level";
+          lvl.textContent = schoolLevel(age);
+          var rm = document.createElement("button");
+          rm.type = "button"; rm.className = "rm"; rm.textContent = "×";
+          rm.setAttribute("aria-label", t("remove"));
+          rm.addEventListener("click", function () { kidAges.splice(i, 1); renderKids(); renderResults(); });
+          row.appendChild(name); row.appendChild(input); row.appendChild(lvl); row.appendChild(rm);
+          kidsEl.appendChild(row);
+        });
+      }
+      document.getElementById("add-kid").addEventListener("click", function () {
+        if (kidAges.length < 6) { kidAges.push(7); renderKids(); renderResults(); }
+      });
+
+      document.getElementById("budget").addEventListener("input", renderResults);
+
+      function setTenure(v) {
+        tenure = v;
+        document.getElementById("tenure-rent").setAttribute("aria-pressed", v === "rent" ? "true" : "false");
+        document.getElementById("tenure-buy").setAttribute("aria-pressed", v === "buy" ? "true" : "false");
+        renderResults();
+      }
+      document.getElementById("tenure-rent").addEventListener("click", function () { setTenure("rent"); });
+      document.getElementById("tenure-buy").addEventListener("click", function () { setTenure("buy"); });
+
+      var PRESETS = {
+        balanced: { salary: 34, housing: 33, schools: 33 },
+        pay: { salary: 70, housing: 15, schools: 15 },
+        housing: { salary: 15, housing: 70, schools: 15 },
+        schools: { salary: 15, housing: 15, schools: 70 }
+      };
+      function setWeights(w, presetName) {
+        weights = w;
+        document.getElementById("w-salary").value = w.salary;
+        document.getElementById("w-housing").value = w.housing;
+        document.getElementById("w-schools").value = w.schools;
+        document.querySelectorAll("#presets button").forEach(function (b) {
+          b.setAttribute("aria-pressed", b.getAttribute("data-preset") === presetName ? "true" : "false");
+        });
+        renderResults();
+      }
+      document.querySelectorAll("#presets button").forEach(function (b) {
+        b.addEventListener("click", function () { setWeights(PRESETS[b.getAttribute("data-preset")], b.getAttribute("data-preset")); });
+      });
+      ["salary", "housing", "schools"].forEach(function (k) {
+        document.getElementById("w-" + k).addEventListener("input", function (e) {
+          weights[k] = parseInt(e.target.value, 10);
+          document.querySelectorAll("#presets button").forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
+          renderResults();
+        });
+      });
+
+      var METRO_EN = { "Los Ángeles": "Los Angeles", "Nueva York": "New York" };
+      function metroEn(place) { return METRO_EN[place.metro] || place.metro; }
+      function jobKw(job) { return job.linkedinKw || job.name.en; }
+      function linkedinUrl(job, place) {
+        var kw = encodeURIComponent(jobKw(job));
+        var loc = encodeURIComponent(place.state.en + ", United States");
+        return "https://www.linkedin.com/jobs/search/?keywords=" + kw + "&location=" + loc;
+      }
+      function indeedUrl(job, place) {
+        return "https://www.indeed.com/jobs?q=" + encodeURIComponent(jobKw(job)) + "&l=" + encodeURIComponent(metroEn(place) + ", " + place.code);
+      }
+      function flexjobsUrl(job, place) {
+        return "https://www.flexjobs.com/search?search=" + encodeURIComponent(jobKw(job)) + "&location=" + encodeURIComponent(place.state.en);
+      }
+      function privateSchoolsUrl(place) {
+        return "https://www.privateschoolreview.com/search-results?searchString=" + encodeURIComponent(metroEn(place) + ", " + place.code);
+      }
+      function daycareUrl(place) {
+        return "https://www.yelp.com/search?find_desc=" + encodeURIComponent("Child Care & Day Care") + "&find_loc=" + encodeURIComponent(metroEn(place) + ", " + place.code);
+      }
+
+      /* ================= SCORING ================= */
+      function scorePlaces(job) {
+        var maxSalary = Math.max.apply(null, job.places.map(function (p) { return p.salary; }));
+        var lefts = job.places.map(function (p) { return p.salary / 12 - p.rent; });
+        var maxLeft = Math.max.apply(null, lefts);
+        var totalW = weights.salary + weights.housing + weights.schools || 1;
+        return job.places.map(function (p, i) {
+          var salaryScore = p.salary / maxSalary * 100;
+          var housingScore = Math.max(0, lefts[i] / maxLeft * 100);
+          var score = (weights.salary * salaryScore + weights.housing * housingScore + weights.schools * 50) / totalW;
+          return { place: p, left: lefts[i], score: score };
+        }).sort(function (a, b) { return b.score - a.score; });
+      }
+
+      /* ================= RESULTS ================= */
+      function renderResults() {
+        var job = JOBS[jobKey];
+        var budget = parseFloat(document.getElementById("budget").value) || 0;
+        var totalW = weights.salary + weights.housing + weights.schools || 1;
+        document.getElementById("out-salary").textContent = Math.round(weights.salary / totalW * 100) + "%";
+        document.getElementById("out-housing").textContent = Math.round(weights.housing / totalW * 100) + "%";
+        document.getElementById("out-schools").textContent = Math.round(weights.schools / totalW * 100) + "%";
+
+        document.getElementById("results-count").textContent = t("placesCount")(job.places.length, job.name[lang]);
+        document.getElementById("insight").innerHTML = "<h3></h3><p></p>";
+        document.getElementById("insight").querySelector("h3").textContent = t("insightTitle") + " — " + job.name[lang];
+        document.getElementById("insight").querySelector("p").textContent = job.insight[lang];
+
+        var ranked = scorePlaces(job);
+        var maxScore = ranked.length ? ranked[0].score : 100;
+        var html = "";
+        ranked.forEach(function (r, idx) {
+          var p = r.place;
+          var over = budget > 0 && p.rent > budget;
+          var schoolBits = kidAges.length
+            ? kidAges.map(function (a) { return t("kidLevel")(a, schoolLevel(a)); }).join(" · ")
+            : t("noKidsShort");
+          html += '<article class="place' + (idx === 0 ? " top" : "") + '">'
+            + '<div class="place-head"><div class="rank">' + (idx + 1) + '</div>'
+            + '<div class="place-title"><h3>' + p.state[lang] + ' <span class="mono" style="font-size:14px;color:var(--ink-soft)">' + p.code + '</span></h3>'
+            + '<div class="metro">' + (lang === "es" ? "Vivienda de referencia: " : "Reference housing: ") + p.metro + '</div></div>'
+            + (idx === 0 ? '<span class="best-badge">' + t("bestForYou") + '</span>' : "")
+            + '</div>'
+            + '<div class="scorebar"><i style="width:' + Math.round(r.score / maxScore * 100) + '%"></i></div>'
+            + '<div class="score-label"><span>' + t("score") + '</span><span class="mono">' + Math.round(r.score) + ' / 100</span></div>'
+            + '<div class="stats">'
+            + '<div class="stat"><div class="k">' + t("salaryYr") + '</div><div class="v">' + money(p.salary) + '</div></div>'
+            + '<div class="stat' + (tenure === "rent" ? " hl" : "") + '"><div class="k">' + t("rentMo") + '</div><div class="v">' + money(p.rent) + '</div></div>'
+            + '<div class="stat' + (tenure === "buy" ? " hl" : "") + '"><div class="k">' + t("housePrice") + '</div><div class="v">' + money(p.house) + '</div></div>'
+            + '<div class="stat"><div class="k">' + t("leftMo") + '</div><div class="v">' + money(r.left) + ' <small>' + t("afterRent") + '</small></div></div>'
+            + '</div>'
+            + '<div class="badges">'
+            + (budget > 0
+                ? (over
+                    ? '<span class="badge over">' + t("overBudget")(fmt(p.rent - budget)) + '</span>'
+                    : '<span class="badge ok">✓ ' + t("withinBudget") + '</span>')
+                : "")
+            + (p.jobs ? '<span class="badge">' + t("jobsInState")(p.jobs) + '</span>' : "")
+            + '</div>'
+            + '<p class="school-line"><strong>' + t("schoolsFor") + '</strong> ' + schoolBits + '</p>'
+            + '<div class="actions-group"><span class="ag-label">' + t("jobsGroupLabel") + '</span><div class="actions">'
+            + '<a class="primary" href="' + job.applyUrl + '" target="_blank" rel="noopener">' + t("applyBtn") + ' ↗</a>'
+            + '<a class="linkedin" href="' + linkedinUrl(job, p) + '" target="_blank" rel="noopener">' + t("linkedinBtn") + ' ↗</a>'
+            + '<a class="indeed" href="' + indeedUrl(job, p) + '" target="_blank" rel="noopener">' + t("indeedBtn") + ' ↗</a>'
+            + '<a class="flexjobs" href="' + flexjobsUrl(job, p) + '" target="_blank" rel="noopener">' + t("flexjobsBtn") + ' ↗</a>'
+            + '</div></div>'
+            + '<div class="actions-group"><span class="ag-label">' + t("careGroupLabel") + '</span><div class="actions">'
+            + '<a class="ghost" href="' + LINKS.zillow + '" target="_blank" rel="noopener">' + t("homesBtn") + ' ↗</a>'
+            + '<a class="ghost" href="' + LINKS.schools + '" target="_blank" rel="noopener">' + t("schoolsBtn") + ' ↗</a>'
+            + '<a class="ghost" href="' + privateSchoolsUrl(p) + '" target="_blank" rel="noopener">' + t("privateBtn") + ' ↗</a>'
+            + '<a class="ghost" href="' + daycareUrl(p) + '" target="_blank" rel="noopener">' + t("daycareBtn") + ' ↗</a>'
+            + '</div></div></article>';
+        });
+        document.getElementById("results").innerHTML = html;
+
+        var so = '<h3>' + t("salaryOnlyTitle") + '</h3>'
+          + '<table><thead><tr><th>' + t("stateCol") + '</th><th>' + t("salaryCol") + '</th></tr></thead><tbody>'
+          + job.salaryOnly.map(function (s) {
+              return '<tr><td>' + s.state[lang] + '</td><td class="num">' + money(s.salary) + '</td></tr>';
+            }).join("")
+          + '</tbody></table><p style="font-size:13px;color:var(--ink-soft);margin-top:8px;">' + t("salaryOnlyNote")
+          + ' <a href="' + job.sourceUrl + '" target="_blank" rel="noopener" style="color:var(--teal-dark);font-weight:600;">BLS ↗</a></p>';
+        document.getElementById("salary-only").innerHTML = so;
+        renderCustom();
+      }
+
+      /* ================= YOUR OWN PLACES ================= */
+      function stateByCode(code) {
+        for (var i = 0; i < US_STATES.length; i++) if (US_STATES[i].code === code) return US_STATES[i];
+        return { code: code, en: code, es: code };
+      }
+      function normTxt(s) {
+        return (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+      }
+      function citySlug(s) {
+        return normTxt(s).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+      }
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+      function talentPlaceUrl(job, cp) {
+        var slug = jobKw(job).toLowerCase().replace(/\s+/g, "+");
+        return "https://www.talent.com/salary?job=" + slug + "&location=" + encodeURIComponent(stateByCode(cp.code).en.toLowerCase());
+      }
+      function linkedinPlaceUrl(job, cp) {
+        return "https://www.linkedin.com/jobs/search/?keywords=" + encodeURIComponent(jobKw(job)) + "&location=" + encodeURIComponent(cp.city + ", " + stateByCode(cp.code).en + ", United States");
+      }
+      function indeedPlaceUrl(job, cp) {
+        return "https://www.indeed.com/jobs?q=" + encodeURIComponent(jobKw(job)) + "&l=" + encodeURIComponent(cp.city + ", " + cp.code);
+      }
+      function flexjobsPlaceUrl(job, cp) {
+        return "https://www.flexjobs.com/search?search=" + encodeURIComponent(jobKw(job)) + "&location=" + encodeURIComponent(stateByCode(cp.code).en);
+      }
+      function zillowPlaceUrl(cp) {
+        return "https://www.zillow.com/homes/" + citySlug(cp.city) + "-" + cp.code.toLowerCase() + "_rb/";
+      }
+      function publicSchoolsPlaceUrl(cp) {
+        return "https://www.publicschoolreview.com/search-results?searchString=" + encodeURIComponent(cp.city + ", " + cp.code);
+      }
+      function privateSchoolsPlaceUrl(cp) {
+        return "https://www.privateschoolreview.com/search-results?searchString=" + encodeURIComponent(cp.city + ", " + cp.code);
+      }
+      function daycarePlaceUrl(cp) {
+        return "https://www.yelp.com/search?find_desc=" + encodeURIComponent("Child Care & Day Care") + "&find_loc=" + encodeURIComponent(cp.city + ", " + cp.code);
+      }
+
+      function renderStateOptions() {
+        var sel = document.getElementById("place-state");
+        var cur = sel.value;
+        sel.innerHTML = "";
+        var o0 = document.createElement("option");
+        o0.value = ""; o0.textContent = t("statePh");
+        sel.appendChild(o0);
+        US_STATES.forEach(function (s) {
+          var o = document.createElement("option");
+          o.value = s.code; o.textContent = s[lang];
+          sel.appendChild(o);
+        });
+        sel.value = cur;
+      }
+
+      function addPlace() {
+        var sel = document.getElementById("place-state");
+        var cityInput = document.getElementById("place-city");
+        var msg = document.getElementById("place-msg");
+        var city = cityInput.value.trim();
+        if (!sel.value || !city) { msg.textContent = t("placeError"); msg.style.color = "var(--accent)"; return; }
+        if (customPlaces.length >= 6) { msg.textContent = t("placeMax"); msg.style.color = "var(--accent)"; return; }
+        var dup = customPlaces.some(function (cp) { return cp.code === sel.value && normTxt(cp.city) === normTxt(city); });
+        if (dup) { msg.textContent = t("placeDup"); msg.style.color = "var(--accent)"; return; }
+        customPlaces.push({ code: sel.value, city: city });
+        cityInput.value = "";
+        msg.textContent = t("placeHint"); msg.style.color = "";
+        renderCustom();
+      }
+      document.getElementById("add-place").addEventListener("click", addPlace);
+      document.getElementById("place-city").addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); addPlace(); }
+      });
+
+      function renderCustom() {
+        var wrap = document.getElementById("own-places");
+        if (!customPlaces.length) { wrap.innerHTML = ""; return; }
+        var job = JOBS[jobKey];
+        var budget = parseFloat(document.getElementById("budget").value) || 0;
+        var html = '<div class="results-head"><h2>' + t("ownTitle") + '</h2><span class="count">' + t("ownCount")(customPlaces.length) + '</span></div>';
+        customPlaces.forEach(function (cp, idx) {
+          var st = stateByCode(cp.code);
+          var match = null;
+          job.places.forEach(function (p) { if (p.code === cp.code) match = p; });
+          var sameCity = !!match && normTxt(match.metro) === normTxt(cp.city);
+          var schoolBits = kidAges.length
+            ? kidAges.map(function (a) { return t("kidLevel")(a, schoolLevel(a)); }).join(" · ")
+            : t("noKidsShort");
+          html += '<article class="place own">'
+            + '<div class="place-head"><div class="rank" style="font-size:15px">' + cp.code + '</div>'
+            + '<div class="place-title"><h3>' + escapeHtml(cp.city) + ', ' + st[lang] + '</h3>'
+            + '<div class="metro">' + job.name[lang] + '</div></div>'
+            + '<span class="own-badge">' + t("ownBadge") + '</span>'
+            + '<button type="button" class="rm-place" data-idx="' + idx + '" aria-label="' + t("remove") + '">×</button>'
+            + '</div>';
+          if (match) {
+            html += '<div class="stats">'
+              + '<div class="stat"><div class="k">' + t("salaryYr") + '</div><div class="v">' + money(match.salary) + '</div></div>';
+            if (sameCity) {
+              var left = match.salary / 12 - match.rent;
+              html += '<div class="stat' + (tenure === "rent" ? " hl" : "") + '"><div class="k">' + t("rentMo") + '</div><div class="v">' + money(match.rent) + '</div></div>'
+                + '<div class="stat' + (tenure === "buy" ? " hl" : "") + '"><div class="k">' + t("housePrice") + '</div><div class="v">' + money(match.house) + '</div></div>'
+                + '<div class="stat"><div class="k">' + t("leftMo") + '</div><div class="v">' + money(left) + ' <small>' + t("afterRent") + '</small></div></div>';
+            }
+            html += '</div>';
+            if (sameCity && budget > 0) {
+              html += '<div class="badges">' + (match.rent > budget
+                ? '<span class="badge over">' + t("overBudget")(fmt(match.rent - budget)) + '</span>'
+                : '<span class="badge ok">✓ ' + t("withinBudget") + '</span>') + '</div>';
+            }
+            if (!sameCity) html += '<p class="own-note">' + t("ownHousingNote")(match.metro, escapeHtml(cp.city)) + '</p>';
+          } else {
+            html += '<p class="own-note">' + t("ownNoData")(st[lang], job.name[lang]) + '</p>';
+          }
+          html += '<p class="school-line"><strong>' + t("schoolsFor") + '</strong> ' + schoolBits + '</p>'
+            + '<div class="actions-group"><span class="ag-label">' + t("jobsGroupLabel") + '</span><div class="actions">'
+            + '<a class="primary" href="' + talentPlaceUrl(job, cp) + '" target="_blank" rel="noopener">' + t("applyBtn") + ' ↗</a>'
+            + '<a class="linkedin" href="' + linkedinPlaceUrl(job, cp) + '" target="_blank" rel="noopener">' + t("linkedinBtn") + ' ↗</a>'
+            + '<a class="indeed" href="' + indeedPlaceUrl(job, cp) + '" target="_blank" rel="noopener">' + t("indeedBtn") + ' ↗</a>'
+            + '<a class="flexjobs" href="' + flexjobsPlaceUrl(job, cp) + '" target="_blank" rel="noopener">' + t("flexjobsBtn") + ' ↗</a>'
+            + '</div></div>'
+            + '<div class="actions-group"><span class="ag-label">' + t("careGroupLabel") + '</span><div class="actions">'
+            + '<a class="ghost" href="' + zillowPlaceUrl(cp) + '" target="_blank" rel="noopener">' + t("homesBtn") + ' ↗</a>'
+            + '<a class="ghost" href="' + publicSchoolsPlaceUrl(cp) + '" target="_blank" rel="noopener">' + t("schoolsBtn") + ' ↗</a>'
+            + '<a class="ghost" href="' + privateSchoolsPlaceUrl(cp) + '" target="_blank" rel="noopener">' + t("privateBtn") + ' ↗</a>'
+            + '<a class="ghost" href="' + daycarePlaceUrl(cp) + '" target="_blank" rel="noopener">' + t("daycareBtn") + ' ↗</a>'
+            + '</div></div></article>';
+        });
+        wrap.innerHTML = html;
+        wrap.querySelectorAll(".rm-place").forEach(function (b) {
+          b.addEventListener("click", function () {
+            customPlaces.splice(parseInt(b.getAttribute("data-idx"), 10), 1);
+            renderCustom();
+          });
+        });
+      }
+
+      /* ================= LANGUAGE ================= */
+      function setLang(l) {
+        lang = l;
+        document.documentElement.lang = l;
+        document.getElementById("lang-es").setAttribute("aria-pressed", l === "es" ? "true" : "false");
+        document.getElementById("lang-en").setAttribute("aria-pressed", l === "en" ? "true" : "false");
+        document.querySelectorAll("[data-i18n]").forEach(function (el) {
+          var v = I18N[l][el.getAttribute("data-i18n")];
+          if (typeof v === "string") el.textContent = v;
+        });
+        document.querySelectorAll("[data-i18n-ph]").forEach(function (el) {
+          var v = I18N[l][el.getAttribute("data-i18n-ph")];
+          if (typeof v === "string") el.setAttribute("placeholder", v);
+        });
+        renderAll();
+      }
+      document.getElementById("lang-es").addEventListener("click", function () { setLang("es"); });
+      document.getElementById("lang-en").addEventListener("click", function () { setLang("en"); });
+
+      function renderAll() { renderJobCards(); renderKids(); renderStateOptions(); renderResults(); }
+      setLang("en");
+    </script>
+  </body>
+</html>
